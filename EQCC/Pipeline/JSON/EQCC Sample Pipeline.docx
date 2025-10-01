@@ -1,0 +1,752 @@
+{
+    "name": "pl_employableme_participant_course_activity",
+    "properties": {
+        "activities": [
+            {
+                "name": "participant_course_activity_Meta",
+                "type": "GetMetadata",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "dataset": {
+                        "referenceName": "Parquet_Meta",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "file_path": {
+                                "value": "@variables('sink_file_path')",
+                                "type": "Expression"
+                            }
+                        }
+                    },
+                    "fieldList": [
+                        "childItems"
+                    ],
+                    "storeSettings": {
+                        "type": "AzureBlobFSReadSettings",
+                        "recursive": true,
+                        "enablePartitionDiscovery": false
+                    },
+                    "formatSettings": {
+                        "type": "ParquetReadSettings"
+                    }
+                }
+            },
+            {
+                "name": "IfStagingFileExists",
+                "type": "IfCondition",
+                "dependsOn": [
+                    {
+                        "activity": "participant_course_activity_Meta",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "expression": {
+                        "value": "@greater(length(activity('participant_course_activity_Meta').output.childItems), 0)",
+                        "type": "Expression"
+                    },
+                    "ifFalseActivities": [
+                        {
+                            "name": "CopyCSV_apmppreportuatus_false",
+                            "type": "Copy",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "source": {
+                                    "type": "DelimitedTextSource",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSReadSettings",
+                                        "recursive": true,
+                                        "enablePartitionDiscovery": false
+                                    },
+                                    "formatSettings": {
+                                        "type": "DelimitedTextReadSettings"
+                                    }
+                                },
+                                "sink": {
+                                    "type": "ParquetSink",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSWriteSettings"
+                                    },
+                                    "formatSettings": {
+                                        "type": "ParquetWriteSettings"
+                                    }
+                                },
+                                "enableStaging": false,
+                                "translator": {
+                                    "type": "TabularTranslator",
+                                    "mappings": [
+                                        {
+                                            "source": {
+                                                "name": "id",
+                                                "type": "String",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "ID",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "courseId",
+                                                "type": "String",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COURSE_ID",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "participantId",
+                                                "type": "String",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "PARTICIPANT_ID",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "completedActivities",
+                                                "type": "Int16",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COMPLETED_ACTIVITIES",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "totalActivities",
+                                                "type": "Int16",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "TOTAL_ACTIVITIES",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "completedPercentage",
+                                                "type": "Double",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COMPLETED_PERCENTAGE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "completedAt",
+                                                "type": "DateTime",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COMPLETED_DATE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "createdAt",
+                                                "type": "DateTime",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "CREATED_DATE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "updatedAt",
+                                                "type": "DateTime",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "UPDATE_DATE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "courseTitle",
+                                                "type": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COURSE_TITLE"
+                                            }
+                                        }
+                                    ],
+                                    "typeConversion": true,
+                                    "typeConversionSettings": {
+                                        "allowDataTruncation": true,
+                                        "treatBooleanAsNumber": false
+                                    }
+                                }
+                            },
+                            "inputs": [
+                                {
+                                    "referenceName": "ds_employableme_data_pipeline_participant_course_activity",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "container": "@pipeline().globalParameters.EmployableMe_Storage_Root"
+                                    }
+                                }
+                            ],
+                            "outputs": [
+                                {
+                                    "referenceName": "ds_employableme_sink_filerename",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "file_name": "@variables('sink_file_name')",
+                                        "file_path": "participant_course_activity"
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "ifTrueActivities": [
+                        {
+                            "name": "Copy to Archive",
+                            "type": "Copy",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "source": {
+                                    "type": "ParquetSource",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSReadSettings",
+                                        "recursive": true,
+                                        "wildcardFileName": "*.parquet",
+                                        "enablePartitionDiscovery": false
+                                    },
+                                    "formatSettings": {
+                                        "type": "ParquetReadSettings"
+                                    }
+                                },
+                                "sink": {
+                                    "type": "ParquetSink",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSWriteSettings"
+                                    },
+                                    "formatSettings": {
+                                        "type": "ParquetWriteSettings"
+                                    }
+                                },
+                                "enableStaging": false,
+                                "translator": {
+                                    "type": "TabularTranslator",
+                                    "typeConversion": true,
+                                    "typeConversionSettings": {
+                                        "allowDataTruncation": true,
+                                        "treatBooleanAsNumber": false
+                                    }
+                                }
+                            },
+                            "inputs": [
+                                {
+                                    "referenceName": "Parquet_Meta",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "file_path": {
+                                            "value": "@variables('sink_file_path')",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                }
+                            ],
+                            "outputs": [
+                                {
+                                    "referenceName": "Parquet_Meta",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "file_path": {
+                                            "value": "@variables('archive_file_path')",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "name": "DeleteStagingData",
+                            "type": "Delete",
+                            "dependsOn": [
+                                {
+                                    "activity": "Copy to Archive",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "dataset": {
+                                    "referenceName": "ParquetDS",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "file_name": "*",
+                                        "file_path": {
+                                            "value": "@variables('sink_file_path')",
+                                            "type": "Expression"
+                                        },
+                                        "container": {
+                                            "value": "@variables('sink_container_name')",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                },
+                                "enableLogging": false,
+                                "storeSettings": {
+                                    "type": "AzureBlobFSReadSettings",
+                                    "recursive": true,
+                                    "wildcardFileName": "*",
+                                    "enablePartitionDiscovery": false
+                                }
+                            }
+                        },
+                        {
+                            "name": "CopyCSV_apmppreportuatus",
+                            "type": "Copy",
+                            "dependsOn": [
+                                {
+                                    "activity": "DeleteStagingData",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "source": {
+                                    "type": "DelimitedTextSource",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSReadSettings",
+                                        "recursive": true,
+                                        "enablePartitionDiscovery": false
+                                    },
+                                    "formatSettings": {
+                                        "type": "DelimitedTextReadSettings"
+                                    }
+                                },
+                                "sink": {
+                                    "type": "ParquetSink",
+                                    "storeSettings": {
+                                        "type": "AzureBlobFSWriteSettings"
+                                    },
+                                    "formatSettings": {
+                                        "type": "ParquetWriteSettings"
+                                    }
+                                },
+                                "enableStaging": false,
+                                "translator": {
+                                    "type": "TabularTranslator",
+                                    "mappings": [
+                                        {
+                                            "source": {
+                                                "name": "id",
+                                                "type": "String",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "ID",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "courseId",
+                                                "type": "String",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COURSE_ID",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "participantId",
+                                                "type": "String",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "PARTICIPANT_ID",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "completedActivities",
+                                                "type": "Int16",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COMPLETED_ACTIVITIES",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "totalActivities",
+                                                "type": "Int16",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "TOTAL_ACTIVITIES",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "completedPercentage",
+                                                "type": "Double",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COMPLETED_PERCENTAGE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "completedAt",
+                                                "type": "DateTime",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COMPLETED_DATE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "createdAt",
+                                                "type": "DateTime",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "CREATED_DATE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "updatedAt",
+                                                "type": "DateTime",
+                                                "physicalType": "String"
+                                            },
+                                            "sink": {
+                                                "name": "UPDATE_DATE",
+                                                "physicalType": "UTF8"
+                                            }
+                                        },
+                                        {
+                                            "source": {
+                                                "name": "courseTitle",
+                                                "type": "String"
+                                            },
+                                            "sink": {
+                                                "name": "COURSE_TITLE"
+                                            }
+                                        }
+                                    ],
+                                    "typeConversion": true,
+                                    "typeConversionSettings": {
+                                        "allowDataTruncation": true,
+                                        "treatBooleanAsNumber": false
+                                    }
+                                }
+                            },
+                            "inputs": [
+                                {
+                                    "referenceName": "ds_employableme_data_pipeline_participant_course_activity",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "container": "@pipeline().globalParameters.EmployableMe_Storage_Root"
+                                    }
+                                }
+                            ],
+                            "outputs": [
+                                {
+                                    "referenceName": "ds_employableme_sink_filerename",
+                                    "type": "DatasetReference",
+                                    "parameters": {
+                                        "file_name": "@variables('sink_file_name')",
+                                        "file_path": "participant_course_activity"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "parquet_to_delta",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "IfStagingFileExists",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/keerthi.k@ascenditgroup.com/APMDataWarehouse/Databricks/EmployableMe/Notebooks/employableme_parquet_to_delta",
+                    "baseParameters": {
+                        "file_name": {
+                            "value": "@variables('sink_file_name')",
+                            "type": "Expression"
+                        },
+                        "obj_name": {
+                            "value": "@variables('obj_name')",
+                            "type": "Expression"
+                        },
+                        "storage_name": {
+                            "value": "@pipeline().globalParameters.StorageAccountName",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "bronze_notebook",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "IfStagingFileExists",
+                        "dependencyConditions": [
+                            "Skipped",
+                            "Succeeded",
+                            "Failed"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/keerthi.k@ascenditgroup.com/APMDataWarehouse/Databricks/Finance/Notebooks/platform/object_logs",
+                    "baseParameters": {
+                        "obj_id": {
+                            "value": "@string(variables('obj_id'))",
+                            "type": "Expression"
+                        },
+                        "obj_name": {
+                            "value": "@variables('obj_name')",
+                            "type": "Expression"
+                        },
+                        "error_details": {
+                            "value": "@coalesce(activity('participant_course_activity_Meta')?.error?.message,activity('CopyCSV_apmppreportuatus')?.error?.message,activity('CopyCSV_apmppreportuatus_false')?.error?.message,'no error')\n",
+                            "type": "Expression"
+                        },
+                        "status": {
+                            "value": "@coalesce(activity('CopyCSV_apmppreportuatus')?.status,activity('CopyCSV_apmppreportuatus_false')?.status,'Failed')",
+                            "type": "Expression"
+                        },
+                        "number_rows": {
+                            "value": "@string(coalesce(activity('CopyCSV_apmppreportuatus')?.output?.rowsCopied,activity('CopyCSV_apmppreportuatus_false')?.output?.rowsCopied,0))\n",
+                            "type": "Expression"
+                        },
+                        "duration": {
+                            "value": "@string(coalesce(activity('CopyCSV_apmppreportuatus')?.output.copyDuration,activity('CopyCSV_apmppreportuatus_false')?.output.copyDuration,0))",
+                            "type": "Expression"
+                        },
+                        "layer": {
+                            "value": "@variables('layer_bronze')",
+                            "type": "Expression"
+                        },
+                        "storage_name": {
+                            "value": "@pipeline().globalParameters.StorageAccountName",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "silver_gold_log",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "parquet_to_delta",
+                        "dependencyConditions": [
+                            "Skipped",
+                            "Succeeded",
+                            "Failed"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/keerthi.k@ascenditgroup.com/APMDataWarehouse/Databricks/Finance/Notebooks/platform/object_logs",
+                    "baseParameters": {
+                        "obj_id": {
+                            "value": "@string(variables('obj_id'))",
+                            "type": "Expression"
+                        },
+                        "obj_name": {
+                            "value": "@variables('obj_name')",
+                            "type": "Expression"
+                        },
+                        "error_details": {
+                            "value": "@coalesce(activity('parquet_to_delta')?.error?.message,'no error')",
+                            "type": "Expression"
+                        },
+                        "status": {
+                            "value": "@coalesce(activity('parquet_to_delta')?.status,'Failed')\n",
+                            "type": "Expression"
+                        },
+                        "number_rows": {
+                            "value": "@string(activity('parquet_to_delta').output.runOutput.rowcount)\n",
+                            "type": "Expression"
+                        },
+                        "duration": {
+                            "value": "@string(coalesce(activity('parquet_to_delta').output.executionDuration, 0))\n\n",
+                            "type": "Expression"
+                        },
+                        "layer": {
+                            "value": "@variables('layer_silver_gold')",
+                            "type": "Expression"
+                        },
+                        "storage_name": {
+                            "value": "@pipeline().globalParameters.StorageAccountName",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            }
+        ],
+        "variables": {
+            "sink_container_name": {
+                "type": "String",
+                "defaultValue": "apm/"
+            },
+            "sink_file_path": {
+                "type": "String",
+                "defaultValue": "employableme/bronze/participant_course_activity"
+            },
+            "sink_file_name": {
+                "type": "String",
+                "defaultValue": "@concat('participant_course_activity', '.parquet')"
+            },
+            "obj_id": {
+                "type": "Integer",
+                "defaultValue": 12
+            },
+            "obj_name": {
+                "type": "String",
+                "defaultValue": "participant_course_activity"
+            },
+            "silver_file_path_account_hierarchy": {
+                "type": "String",
+                "defaultValue": "employableme/silver/participant_course_activity"
+            },
+            "layer_bronze": {
+                "type": "String",
+                "defaultValue": "bronze"
+            },
+            "layer_silver_gold": {
+                "type": "String",
+                "defaultValue": "silver/gold"
+            },
+            "layer_gold": {
+                "type": "String",
+                "defaultValue": "gold"
+            },
+            "archive_file_path": {
+                "type": "String",
+                "defaultValue": "employableme/archive"
+            },
+            "source_container_name": {
+                "type": "String",
+                "defaultValue": "dlfs-reporting-uat-us"
+            }
+        },
+        "folder": {
+            "name": "Employable Me/Copy and Archive Items"
+        },
+        "annotations": [],
+        "lastPublishTime": "2025-07-16T14:23:08Z"
+    },
+    "type": "Microsoft.DataFactory/factories/pipelines"
+}
+
