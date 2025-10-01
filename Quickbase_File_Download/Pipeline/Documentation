@@ -1,0 +1,175 @@
+Quickbase File Download Pipeline Documentation 
+
+Azure Data Factory Pipeline Documentation: Quickbase File Download 
+
+📄 Overview 
+
+This document outlines the setup of an Azure Data Factory (ADF) pipeline created by Steven Foster to automate the download of files from Quickbase using dynamic URLs provided in a CSV file. The pipeline reads each row of the CSV, constructs the download URL, retrieves the file via HTTP, and stores it in Azure Blob Storage with a custom filename. 
+
+--- 
+
+🧩 Pipeline Components 
+
+1. Pipeline Name 
+
+QuickbaseFileDownloadPipeline 
+
+2. Source CSV File 
+
+Contains fields: 
+
+RecordId 
+
+FieldId 
+
+Version 
+
+Record Owner 
+
+file_type 
+
+downloadURL 
+
+file_name 
+
+--- 
+
+🔗 Linked Services 
+
+1. Azure Blob Storage 
+
+Linked service name: apmgen2autoRT 
+
+Used for both reading the CSV and writing output files. 
+
+2. HTTP Linked Service 
+
+Base URL: https://rci.quickbase.com 
+
+Used to download files from Quickbase using relative URLs. 
+
+--- 
+
+📦 Datasets 
+
+1. CSV Dataset (qb_CSV_attachments) 
+
+Type: DelimitedText 
+
+Reads the input CSV file from Blob Storage. 
+
+Schema inferred or manually defined. 
+
+First row as header: true 
+
+2. HTTP Dataset (qb_Binary_API) 
+
+Type: Binary 
+
+Parameter: relativeUrl 
+
+Used to download files from Quickbase. 
+
+3. Blob Output Dataset (qb_Binary) 
+
+Type: Binary 
+
+Parameters: 
+
+fileName 
+
+folderPath 
+
+Location: 
+
+File system: apm 
+
+Folder path: qb_poc/file_attachments 
+
+File name: dynamically generated from CSV fields. 
+
+--- 
+
+🔄 Pipeline Activities 
+
+1. Lookup Activity (LookupCSV) 
+
+Reads all rows from the CSV file. 
+
+Output: array of records. 
+
+Source type: DelimitedTextSource 
+
+2. ForEach Activity (ForEachRow) 
+
+Iterates over each row from LookupCSV. 
+
+Sequential execution: true 
+
+#### Inside ForEach: 
+
+##### a. Copy Activity (SaveFileToBlob) 
+
+Source: HTTP Dataset (qb_Binary_API) 
+
+relativeUrl: @item().downloadURL 
+
+Sink: Blob Dataset (qb_Binary) 
+
+fileName: @concat(item().file_name) 
+
+folderPath: "qb_poc/file_attachments/" 
+
+--- 
+
+🧠 Parameter Usage 
+
+Dataset Parameters 
+
+#### qb_Binary Dataset: 
+
+fileName: used to define the output file name. 
+
+folderPath: used to define the output folder path. 
+
+Expression Examples 
+
+fileName: @concat(item().file_name) 
+
+folderPath: "qb_poc/file_attachments/" 
+
+--- 
+
+🛠 Troubleshooting Tips 
+
+1. Lookup Activity Fails 
+
+Ensure the CSV file exists and is accessible. 
+
+Verify schema matches the actual CSV headers. 
+
+Confirm delimiter and encoding settings. 
+
+2. ForEach Activity Fails Silently 
+
+Add a Set Variable activity inside ForEach to log @string(item()). 
+
+Check if LookupCSV returns valid data. 
+
+3. Unexpected Folder Structure 
+
+Ensure file_name does not contain slashes (/). 
+
+Use replace(item().file_name, '/', '_') to sanitize. 
+
+4. Missing File Extensions 
+
+Ensure file_type field is populated. 
+
+Use @concat(..., '.', item().file_type) to append extension. 
+
+--- 
+
+✅ Status 
+
+This pipeline has been successfully prototyped and validated by Steven Foster. It dynamically downloads files from Quickbase and stores them in Azure Blob Storage with custom filenames derived from CSV metadata. 

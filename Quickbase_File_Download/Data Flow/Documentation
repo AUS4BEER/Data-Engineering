@@ -1,0 +1,127 @@
+Purpose 
+
+This data flow extracts file attachment metadata from a Quickbase table, constructs download URLs for each file, and writes the processed data to a CSV file in Azure Blob Storage. 
+
+Shape 
+
+🔗 Source 
+
+Name: QuickbaseTable 
+
+Linked Service: Quickbase 
+
+Type: REST-based source 
+
+Table ID: bgppy2k8t 
+
+Report ID: 93 
+
+Schema Drift: Allowed 
+
+Schema Validation: Disabled 
+
+Source Fields 
+
+Includes fields such as: 
+
+{Source File} 
+
+{Excel File (Cost Allocation Plan)} 
+
+{Excel Document} 
+
+{URL Test} 
+
+{Record ID#} 
+
+{Record Owner} 
+
+{Document Type} 
+
+File 
+
+Shape 
+
+🔄 Transformations 
+
+1. createNewFields 
+
+Purpose: Extracts metadata from the File field. 
+
+Derived Columns:  
+
+TableId: Extracted from the 3rd segment of the File path. 
+
+RecordId: 4th segment. 
+
+FieldId: 5th segment. 
+
+Version: 6th segment. 
+
+file_type: Extracted from the file extension in {URL Test}. 
+
+file_name: Extracted from the end of {URL Test}. 
+
+2. DownloadURL 
+
+Purpose: Constructs the Quickbase file download URL. 
+
+Derived Column:  
+
+downloadURL: /up/{TableId}/a/r{RecordId}/e{FieldId}/v{Version} 
+
+3. ChooseColumns 
+
+Purpose: Selects relevant columns for output. 
+
+Selected Columns:  
+
+{Record ID#} 
+
+{Record Owner} 
+
+{Document Type} 
+
+downloadURL 
+
+TableId 
+
+RecordId 
+
+FieldId 
+
+Version 
+
+file_type 
+
+file_name 
+
+Shape 
+
+📤 Sink 
+
+Name: Sink 
+
+Dataset: qb_CSV_attachments 
+
+Output File: file_attachments.csv 
+
+Partitioning: Hash-based, single partition 
+
+Schema Drift: Allowed 
+
+Schema Validation: Disabled 
+
+File Permissions: umask: 0022 
+
+Shape 
+
+🧠 Notes 
+
+This flow is designed to dynamically parse file metadata from Quickbase and generate direct download links. 
+
+It supports schema drift, making it resilient to changes in the source schema. 
+
+The final output is a structured CSV file suitable for downstream processing or archival. 
+
+ 

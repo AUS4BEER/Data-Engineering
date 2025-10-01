@@ -1,0 +1,221 @@
+{ 
+
+    "name": "QuickbaseFileDownloadPipeline", 
+
+    "properties": { 
+
+        "activities": [ 
+
+            { 
+
+                "name": "LookupCSV", 
+
+                "type": "Lookup", 
+
+                "dependsOn": [], 
+
+                "policy": { 
+
+                    "timeout": "7.00:00:00", 
+
+                    "retry": 0, 
+
+                    "retryIntervalInSeconds": 30, 
+
+                    "secureOutput": false, 
+
+                    "secureInput": false 
+
+                }, 
+
+                "userProperties": [], 
+
+                "typeProperties": { 
+
+                    "source": { 
+
+                        "type": "DelimitedTextSource", 
+
+                        "storeSettings": { 
+
+                            "type": "AzureBlobFSReadSettings", 
+
+                            "recursive": true, 
+
+                            "enablePartitionDiscovery": false 
+
+                        }, 
+
+                        "formatSettings": { 
+
+                            "type": "DelimitedTextReadSettings" 
+
+                        } 
+
+                    }, 
+
+                    "dataset": { 
+
+                        "referenceName": "qb_CSV_attachments", 
+
+                        "type": "DatasetReference" 
+
+                    }, 
+
+                    "firstRowOnly": false 
+
+                } 
+
+            }, 
+
+            { 
+
+                "name": "ForEachRow", 
+
+                "type": "ForEach", 
+
+                "dependsOn": [ 
+
+                    { 
+
+                        "activity": "LookupCSV", 
+
+                        "dependencyConditions": [ 
+
+                            "Succeeded" 
+
+                        ] 
+
+                    } 
+
+                ], 
+
+                "userProperties": [], 
+
+                "typeProperties": { 
+
+                    "items": { 
+
+                        "value": "@activity('LookupCSV').output.value", 
+
+                        "type": "Expression" 
+
+                    }, 
+
+                    "isSequential": true, 
+
+                    "activities": [ 
+
+                        { 
+
+                            "name": "SaveFileToBlob", 
+
+                            "type": "Copy", 
+
+                            "dependsOn": [], 
+
+                            "policy": { 
+
+                                "timeout": "7.00:00:00", 
+
+                                "retry": 0, 
+
+                                "retryIntervalInSeconds": 30, 
+
+                                "secureOutput": false, 
+
+                                "secureInput": false 
+
+                            }, 
+
+                            "userProperties": [], 
+
+                            "typeProperties": { 
+
+                                "source": { 
+
+                                    "type": "HttpSource", 
+
+                                    "httpRequestTimeout": "00:01:40" 
+
+                                }, 
+
+                                "sink": { 
+
+                                    "type": "BinarySink", 
+
+                                    "storeSettings": { 
+
+                                        "type": "AzureBlobFSWriteSettings" 
+
+                                    } 
+
+                                }, 
+
+                                "enableStaging": false 
+
+                            }, 
+
+                            "inputs": [ 
+
+                                { 
+
+                                    "referenceName": "qb_Binary_API", 
+
+                                    "type": "DatasetReference", 
+
+                                    "parameters": { 
+
+                                        "relativeUrl": "@item().downloadURL" 
+
+                                    } 
+
+                                } 
+
+                            ], 
+
+                            "outputs": [ 
+
+                                { 
+
+                                    "referenceName": "qb_Binary", 
+
+                                    "type": "DatasetReference", 
+
+                                    "parameters": { 
+
+                                        "fileName": { 
+
+                                            "value": "@concat(item().file_name)", 
+
+                                            "type": "Expression" 
+
+                                        }, 
+
+                                        "folderPath": "qb_poc/file_attachments/" 
+
+                                    } 
+
+                                } 
+
+                            ] 
+
+                        } 
+
+                    ] 
+
+                } 
+
+            } 
+
+        ], 
+
+        "annotations": [], 
+
+        "lastPublishTime": "2023-01-01T00:00:00Z" 
+
+    } 
+
+} 
+
+ 

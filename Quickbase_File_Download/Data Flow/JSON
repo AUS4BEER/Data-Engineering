@@ -1,0 +1,177 @@
+{ 
+
+    "name": "Quickbase_attachment_testing", 
+
+    "properties": { 
+
+        "type": "MappingDataFlow", 
+
+        "typeProperties": { 
+
+            "sources": [ 
+
+                { 
+
+                    "linkedService": { 
+
+                        "referenceName": "Quickbase", 
+
+                        "type": "LinkedServiceReference" 
+
+                    }, 
+
+                    "name": "QuickbaseTable" 
+
+                } 
+
+            ], 
+
+            "sinks": [ 
+
+                { 
+
+                    "dataset": { 
+
+                        "referenceName": "qb_CSV_attachments", 
+
+                        "type": "DatasetReference" 
+
+                    }, 
+
+                    "name": "Sink" 
+
+                } 
+
+            ], 
+
+            "transformations": [ 
+
+                { 
+
+                    "name": "createNewFields", 
+
+                    "description": "Creating the columns Table, Record, Field, and Version Ids" 
+
+                }, 
+
+                { 
+
+                    "name": "DownloadURL", 
+
+                    "description": "Creating download URL field" 
+
+                }, 
+
+                { 
+
+                    "name": "ChooseColumns", 
+
+                    "description": "Choose Columns: Record ID#, Record Owner, Document Type, downloadURL, tableId, recordId, fieldId, version, and fileType" 
+
+                } 
+
+            ], 
+
+            "scriptLines": [ 
+
+                "source(output(", 
+
+                "          {Source File} as string,", 
+
+                "          {Excel File (Cost Allocation Plan)} as string,", 
+
+                "          {Excel Document} as string,", 
+
+                "          {URL Test} as string,", 
+
+                "          {Record ID#} as long,", 
+
+                "          {Record Owner} as string,", 
+
+                "          {Document Type} as string,", 
+
+                "          File as string", 
+
+                "     ),", 
+
+                "     allowSchemaDrift: true,", 
+
+                "     validateSchema: false,", 
+
+                "     store: 'quickbase',", 
+
+                "     format: 'rest',", 
+
+                "     table: 'bgppy2k8t',", 
+
+                "     report: '93') ~> QuickbaseTable", 
+
+                "QuickbaseTable derive(TableId = split(File, '/')[3],", 
+
+                "          RecordId = split(File, '/')[4],", 
+
+                "          FieldId = split(File, '/')[5],", 
+
+                "          Version = split(File, '/')[6],", 
+
+                "          file_type = substring({URL Test}, length({URL Test}) - locate(\".\", reverse({URL Test}), 1) + 1),", 
+
+                "          file_name = substring({URL Test}, length({URL Test}) - locate('>', reverse({URL Test}), 1) + 2)) ~> createNewFields", 
+
+                "createNewFields derive(downloadURL = concat('/up/', TableId, '/a/r', RecordId, '/e', FieldId, '/v', Version)) ~> DownloadURL", 
+
+                "DownloadURL select(mapColumn(", 
+
+                "          {Record ID#},", 
+
+                "          {Record Owner},", 
+
+                "          {Document Type},", 
+
+                "          downloadURL,", 
+
+                "          TableId,", 
+
+                "          RecordId,", 
+
+                "          FieldId,", 
+
+                "          Version,", 
+
+                "          file_type,", 
+
+                "          file_name", 
+
+                "     ),", 
+
+                "     skipDuplicateMapInputs: true,", 
+
+                "     skipDuplicateMapOutputs: true) ~> ChooseColumns", 
+
+                "ChooseColumns sink(allowSchemaDrift: true,", 
+
+                "     validateSchema: false,", 
+
+                "     partitionFileNames:['file_attachments.csv'],", 
+
+                "     umask: 0022,", 
+
+                "     preCommands: [],", 
+
+                "     postCommands: [],", 
+
+                "     skipDuplicateMapInputs: true,", 
+
+                "     skipDuplicateMapOutputs: true,", 
+
+                "     partitionBy('hash', 1)) ~> Sink" 
+
+            ] 
+
+        } 
+
+    } 
+
+} 
+
+ 
