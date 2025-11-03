@@ -1,0 +1,172 @@
+{
+    "name": "pl_RLS",
+    "properties": {
+        "activities": [
+            {
+                "name": "RLSLoadToBronze",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "ParquetToDelta",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/RLS/rls_input_to_bronze",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "obj_id": "19",
+                        "obj_name": "rls_input",
+                        "layer": "bronze",
+                        "folder_name": "apm/masterdatafiles/RLS",
+                        "file_name": "rls_input.csv"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "BronzeToSilver",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "RLSLoadToBronze",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/RLS/rls_bronze_to_silver",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "folder_name": "rls_input",
+                        "file_name": "rls_input.parquet",
+                        "obj_id": "19",
+                        "layer": "silver"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "HierarchyLoadToBronze",
+                "type": "DatabricksNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/RLS/hierarchy_to_bronze",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "obj_id": "18",
+                        "obj_name": "All Hierarchy - LIVE",
+                        "layer": "bronze",
+                        "folder_name": "masterdatafiles/Hierarchy",
+                        "file_name": "All Data - Live.csv"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "ParquetToDelta",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "HierarchyLoadToBronze",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/RLS/hierarchy_parquet_to_delta",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "folder_name": "hierarchy",
+                        "file_name": "Hierarchy.parquet",
+                        "obj_id": "18",
+                        "layer": "silver/gold"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "RLS_Output",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "BronzeToSilver",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/RLS/rls_ouput",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "obj_name": "RLS_output",
+                        "obj_id": "19",
+                        "layer": "gold"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            }
+        ],
+        "annotations": []
+    }
+}

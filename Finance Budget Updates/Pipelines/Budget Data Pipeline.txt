@@ -1,0 +1,524 @@
+{
+    "name": "pl_Budgets",
+    "properties": {
+        "activities": [
+            {
+                "name": "GetLoadMetadata",
+                "type": "GetMetadata",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "dataset": {
+                        "referenceName": "Csv_Meta",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "file_path": "masterdatafiles/Budgets/APM"
+                        }
+                    },
+                    "fieldList": [
+                        "childItems",
+                        "itemName"
+                    ],
+                    "storeSettings": {
+                        "type": "AzureBlobFSReadSettings",
+                        "recursive": true,
+                        "enablePartitionDiscovery": false
+                    },
+                    "formatSettings": {
+                        "type": "DelimitedTextReadSettings"
+                    }
+                }
+            },
+            {
+                "name": "EachLoadFile",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "FilterToBudgetCSV",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('FilterToBudgetCSV').output.value",
+                        "type": "Expression"
+                    },
+                    "activities": [
+                        {
+                            "name": "BudgetToBronze",
+                            "type": "DatabricksNotebook",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/budgets_to_bronze",
+                                "baseParameters": {
+                                    "storage_name": "apmnprddwst01",
+                                    "folder_name": "APM",
+                                    "file_name": {
+                                        "value": "@item().name",
+                                        "type": "Expression"
+                                    },
+                                    "obj_name": {
+                                        "value": "@replace(item().name, '.csv', '')",
+                                        "type": "Expression"
+                                    },
+                                    "layer": "bronze",
+                                    "obj_id": "20"
+                                }
+                            },
+                            "linkedServiceName": {
+                                "referenceName": "AzureDatabricks2",
+                                "type": "LinkedServiceReference"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "GetBronzeMetadata",
+                "type": "GetMetadata",
+                "dependsOn": [
+                    {
+                        "activity": "EachLoadFile",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "dataset": {
+                        "referenceName": "Csv_Meta",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "file_path": "budgets/bronze/APM/"
+                        }
+                    },
+                    "fieldList": [
+                        "childItems"
+                    ],
+                    "storeSettings": {
+                        "type": "AzureBlobFSReadSettings",
+                        "recursive": true,
+                        "enablePartitionDiscovery": false
+                    },
+                    "formatSettings": {
+                        "type": "DelimitedTextReadSettings"
+                    }
+                }
+            },
+            {
+                "name": "EachBronzeFile",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "GetBronzeMetadata",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('GetBronzeMetadata').output.childItems",
+                        "type": "Expression"
+                    },
+                    "activities": [
+                        {
+                            "name": "BudgetToSilver",
+                            "type": "DatabricksNotebook",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/budgets_bronze_to_silver",
+                                "baseParameters": {
+                                    "storage_name": "apmnprddwst01",
+                                    "folder_name": "APM",
+                                    "file_name": {
+                                        "value": "@item().name",
+                                        "type": "Expression"
+                                    },
+                                    "obj_name": {
+                                        "value": "@replace(item().name, '.parquet', '')",
+                                        "type": "Expression"
+                                    },
+                                    "layer": "silver",
+                                    "obj_id": "20"
+                                }
+                            },
+                            "linkedServiceName": {
+                                "referenceName": "AzureDatabricks2",
+                                "type": "LinkedServiceReference"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "CombineFusionBudgets",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "EachBronzeFile",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/fusion_budgets_union",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "folder_name": "APM",
+                        "obj_name": "FusionGLBudgets",
+                        "obj_id": "20",
+                        "layer": "gold"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "CombineNonFusionBudgets",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "CombineFusionBudgets",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/nonfusion_budgets_union",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "folder_name": "APM",
+                        "obj_name": "NonFusionGLBudgets",
+                        "obj_Id": "20",
+                        "layer": "gold"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "GetFunderLoadMetadata",
+                "type": "GetMetadata",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "dataset": {
+                        "referenceName": "Csv_Meta",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "file_path": "masterdatafiles/Budgets/Funder"
+                        }
+                    },
+                    "fieldList": [
+                        "childItems",
+                        "itemName"
+                    ],
+                    "storeSettings": {
+                        "type": "AzureBlobFSReadSettings",
+                        "recursive": true,
+                        "enablePartitionDiscovery": false
+                    },
+                    "formatSettings": {
+                        "type": "DelimitedTextReadSettings"
+                    }
+                }
+            },
+            {
+                "name": "EachLoadFile_copy1",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "FilterToFunderBudgetCSV",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('FilterToFunderBudgetCSV').output.value",
+                        "type": "Expression"
+                    },
+                    "activities": [
+                        {
+                            "name": "FunderBudgetToBronze",
+                            "type": "DatabricksNotebook",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/budgets_to_bronze",
+                                "baseParameters": {
+                                    "storage_name": "apmnprddwst01",
+                                    "folder_name": "Funder",
+                                    "file_name": {
+                                        "value": "@item().name",
+                                        "type": "Expression"
+                                    },
+                                    "obj_name": {
+                                        "value": "@replace(item().name, '.csv', '')",
+                                        "type": "Expression"
+                                    },
+                                    "layer": "bronze",
+                                    "obj_id": "21"
+                                }
+                            },
+                            "linkedServiceName": {
+                                "referenceName": "AzureDatabricks2",
+                                "type": "LinkedServiceReference"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "GetFunderBronzeMetadata",
+                "type": "GetMetadata",
+                "dependsOn": [
+                    {
+                        "activity": "EachLoadFile_copy1",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "dataset": {
+                        "referenceName": "Csv_Meta",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "file_path": "budgets/bronze/Funder/"
+                        }
+                    },
+                    "fieldList": [
+                        "childItems"
+                    ],
+                    "storeSettings": {
+                        "type": "AzureBlobFSReadSettings",
+                        "recursive": true,
+                        "enablePartitionDiscovery": false
+                    },
+                    "formatSettings": {
+                        "type": "DelimitedTextReadSettings"
+                    }
+                }
+            },
+            {
+                "name": "EachBronzeFile_copy1",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "GetFunderBronzeMetadata",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('GetFunderBronzeMetadata').output.childItems",
+                        "type": "Expression"
+                    },
+                    "activities": [
+                        {
+                            "name": "FunderBudgetToSilver",
+                            "type": "DatabricksNotebook",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "userProperties": [],
+                            "typeProperties": {
+                                "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/funder_budgets_bronze_to_silver",
+                                "baseParameters": {
+                                    "storage_name": "apmnprddwst01",
+                                    "folder_name": "Funder",
+                                    "file_name": {
+                                        "value": "@item().name",
+                                        "type": "Expression"
+                                    },
+                                    "obj_name": {
+                                        "value": "@replace(item().name, '.parquet', '')",
+                                        "type": "Expression"
+                                    },
+                                    "layer": "silver",
+                                    "obj_id": "21"
+                                }
+                            },
+                            "linkedServiceName": {
+                                "referenceName": "AzureDatabricks2",
+                                "type": "LinkedServiceReference"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "CombineFunderBudgets",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "EachBronzeFile_copy1",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/steven.foster@apmnet.us/APMDataWarehouse/Databricks/Budgets/funder_budgets_union",
+                    "baseParameters": {
+                        "storage_name": "apmnprddwst01",
+                        "folder_name": "Funder",
+                        "obj_name": "FunderBudgets",
+                        "obj_id": "21",
+                        "layer": "gold"
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "AzureDatabricks2",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "FilterToBudgetCSV",
+                "type": "Filter",
+                "dependsOn": [
+                    {
+                        "activity": "GetLoadMetadata",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('GetLoadMetadata').output.childItems",
+                        "type": "Expression"
+                    },
+                    "condition": {
+                        "value": "@endsWith(item().name, '.csv')",
+                        "type": "Expression"
+                    }
+                }
+            },
+            {
+                "name": "FilterToFunderBudgetCSV",
+                "type": "Filter",
+                "dependsOn": [
+                    {
+                        "activity": "GetFunderLoadMetadata",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "userProperties": [],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('GetFunderLoadMetadata').output.childItems",
+                        "type": "Expression"
+                    },
+                    "condition": {
+                        "value": "@endsWith(item().name, '.csv')",
+                        "type": "Expression"
+                    }
+                }
+            }
+        ],
+        "annotations": []
+    }
+}
